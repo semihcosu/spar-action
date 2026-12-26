@@ -64,6 +64,10 @@ PY
 fi
 rm -f "$raw"
 
+# Secrets that were deleted from the code but are still in git history. Told apart by what is in the code, so only
+# after a complete look at that.
+if [ -s "$OUT/gitleaks.json" ]; then "$GITHUB_ACTION_PATH/history.sh" || true; fi
+
 # spar reads the tool statuses; the rest is context for whoever opens the artifact while debugging.
 TRIVY_STATUS=${status[trivy]} OPENGREP_STATUS=${status[opengrep]} GITLEAKS_STATUS=${status[gitleaks]} \
 python3 - "$OUT/manifest.json" <<'PY'
