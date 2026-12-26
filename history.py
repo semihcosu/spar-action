@@ -1,21 +1,20 @@
-"""Secrets that are in git history but not in the code, from gitleaks' own report.
+"""Secrets that are in git history, from gitleaks' own report.
 
-Usage: history.py raw.json gitleaks.json gitleaks-history.json. Writes each secret once, as its SHA-256, with the
-first commit it was in and the files it was ever in. Never the secret itself, nor who committed it.
+Usage: history.py raw.json gitleaks-history.json. Writes each secret once, as its SHA-256, with the first commit it was
+in and the files it was ever in. Never the secret itself, nor who committed it. Secrets that are still in the code are
+in it too: spar tells them apart by gitleaks.json, and learns where else they once were.
 """
 import hashlib, json, sys
 
 SECRETS = 1000
-LOCATIONS = 20
+LOCATIONS = 20  # not below spar's MAX_LOCATIONS: it takes a shorter list for a complete one
 
 
-def only_in_history(raw, in_code):
-    known = {(f["RuleID"], f["SecretSha256"]) for f in in_code}
+def in_history(raw):
     secrets = {}
     for f in sorted(raw, key=lambda f: (f.get("Date") or "9999", f["File"], f.get("StartLine") or 0)):  # oldest first
+        # The same hash as in scan.sh, or spar would list a secret twice.
         key = (f["RuleID"], hashlib.sha256((f.get("Secret") or "").encode()).hexdigest())
-        if key in known:
-            continue
         s = secrets.setdefault(key, {
             "RuleID": key[0],
             "Description": f.get("Description"),
@@ -31,6 +30,5 @@ def only_in_history(raw, in_code):
 
 
 if __name__ == "__main__":
-    raw, in_code = (json.load(open(path)) for path in sys.argv[1:3])
-    with open(sys.argv[3], "w") as out:
-        json.dump(only_in_history(raw, in_code), out)
+    with open(sys.argv[1]) as raw, open(sys.argv[2], "w") as out:
+        json.dump(in_history(json.load(raw)), out)
